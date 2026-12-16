@@ -1,67 +1,80 @@
 # breakout-tiles
 
-SMD packages on 0.1 in pins, for Manhattan/breadboard work. One 100 mm square
-sheet of tiles, V-scored, snap them off as needed.
-
-![panel](build/panel-annot.png)
+SMD packages on 0.1 in pins, for Manhattan and breadboard work. One V-scored
+sheet, snap the tiles off as needed.
 
 ## The tile
 
-19.05 x 19.05 mm (0.75 in square). Two rows of plated holes on 2.54 mm pitch,
-15.24 mm apart. 1.0 mm drill, 1.6 mm pad: takes a 0.64 mm square header post, a
-DIP socket pin, or a piece of 0.8 mm wire. Up to 7 pins a row, so up to 14 pins
-a tile.
+19.05 mm square (0.75 in). Two rows of plated holes on 2.54 mm pitch, 15.24 mm
+apart. 1.0 mm drill, 1.6 mm pad: takes a 0.64 mm square header post, a DIP socket
+pin, or a piece of 0.8 mm wire. Up to 7 pins a row.
 
-The package sits in the middle, rotated 90 degrees so its pad rows run parallel
-to the hole rows. Hole N is pin N, and the silk prints N beside every hole.
+The package sits in the middle, rotated until its pads fall into one or two rows;
+the holes go in those same rows. Hole N is pin N, and the silk prints N beside
+every hole.
+
+Breadboard: yes. Pins land on the 0.1 in grid, the rows are 6 holes apart, and
+the tile sits on the header pins above the board. It spans 6 columns, so it uses
+up real estate -- Manhattan is where it is most at home, since it glues down to
+copper clad and takes 0.8 mm wire in any hole.
 
 ## Why the geometry is what it is
 
 - **One tile size, not one per package.** The panel is V-scored, and V-score
   needs a cut that runs edge to edge: a grid of identical squares is the only
   layout that allows it. One size also means one order covers every package.
-- **Rows 15.24 mm apart, holes at the ends.** The fan-out from a 0.65 mm pitch
-  package to 2.54 mm holes needs about 5 mm of run. Put the holes along the
-  tile's sides and the traces have to squeeze between neighbouring holes -- a
-  short at every pin. Put them at the ends and each trace has the length of the
-  tile to spread out in.
-- **Escape straight out of the pad row first.** A 1.4 mm long pad at 0.65 mm
-  pitch is cornered by a trace that starts fanning immediately; the 1.2 mm
-  straight segment is what keeps DRC at zero.
-- **Silk inset 0.6 mm.** The V-score takes the first 0.4 mm of the tile edge, so
-  a frame drawn on the edge would be cut in half when the tile snaps off.
+- **Holes at the tile's ends.** The fan-out from a 0.65 mm pitch package to
+  2.54 mm holes needs about 5 mm of run. A hole column along the tile's sides
+  makes every trace squeeze between two holes -- a short at every pin.
+- **A 1.2 mm straight escape out of each pad row** before the trace fans
+  sideways. At 0.65 mm pitch a trace that angles immediately corners the
+  neighbouring pad.
+- **Silk inset 0.6 mm**, because the V-score takes the first 0.4 mm of the edge.
 
 ## Tiles in this panel
 
-| package | tiles | what it is for |
+| package | tiles | for |
 |---|---|---|
-| SOT-23-5 | 8 | LTC4054 chargers, single gates, small regulators |
-| SOT-23-3 | 3 | 2N7002-class FETs, BZX84 zeners |
-| SOT-23-6 | 2 | dual FETs and diodes |
-| SOIC-8 | 4 | op-amps, small logic |
-| TSSOP-14 | 5 | SN74HCS00PWR / SN74HCS02PWR |
-| SOIC-14 | 2 | 74HCU04 in SOIC, quad gates |
-| SMA | 1 | 1N4007 SMD (M7), CUS10S30-class rectifiers |
+| SOT-23-5 | 7 | LTC4054 chargers, single gates, small regulators |
+| TSSOP-14 | 4 | SN74HCS00PWR / SN74HCS02PWR |
+| SOIC-8 | 3 | op-amps, small logic |
+| SOT-23-3 | 2 | 2N7002-class FETs, BZX84 zeners |
+| SOT-23-6 | 1 | dual FETs and diodes |
+| SOIC-14 | 2 | quad gates, 74HCU04 in SOIC |
+| SMA | 2 | M7 (1N4007 SMD), CUS10S30-class rectifiers |
+| MSOP-8 | 2 | small op-amps |
+| TSSOP-8 | 2 | small logic and drivers |
+| SC-70-5 | 2 | single gates, tiny regulators |
+| SC-70-6 | 2 | dual gates, small switches |
+| SOT-323 | 2 | 3-pin signal parts |
+| SOT-223 | 2 | LM1117 / AMS1117 regulators |
+| SOT-89 | 2 | CL25N8 current sources |
 
-25 tiles, 5 x 5. Six panels is 150 tiles.
+35 tiles, 5 x 7, on a 100 x 150 mm panel.
 
-## Not here yet
+**Tab packages.** SOT-223's tab is the same pin as 2, so the tile brings out
+three holes and the tab stays a large solder pad, wired to pin 2's net. SOT-89
+has no tab pad in the library footprint, so its tile is a single row of three.
 
-- **SOT-223** (LM1117, AMS1117 -- 200 on the shelf) needs its own tile: the tab
-  is a pad on the opposite side, so it is three pins plus a tab, not two rows.
-- **SOT-89** (CL25N8) and **DPAK** (LM317M): same tab problem.
-- **SOD-323 / SOD-523** diodes are two pins: cheap to add, low value, since a
-  diode wires straight into a breadboard anyway.
-- **QFN/DFN** are not breadboard material at any tile size.
+## Not covered
+
+- **16 pins and up** (`SOIC-16`, `TSSOP-16`): 8 a row does not fit 7 at
+  19.05 mm. Needs a 20.32 mm tile, which breaks the uniform grid.
+- **QFN/DFN**: not breadboard material at any tile size.
+- **SOT-23-8 and SOT-563**: they fit the envelope but fail clearance with the
+  current 0.2 mm trace; they need a thinner trace and a longer escape first.
+
+`tools/probe_types.py` builds a candidate alone and lets DRC answer, so "will
+this chip fit a tile" is measured rather than assumed.
 
 ## Build
 
-    /usr/bin/python3 tools/gen_tiles.py     # writes tiles.kicad_pcb + Breakout.pretty
-    ./tools/ci.sh                           # regenerate, DRC, assert the gate
+    /usr/bin/python3 tools/gen_tiles.py     # tiles.kicad_pcb + Breakout.pretty
+    ./tools/ci.sh                           # regenerate, shape gate, DRC
 
 `pcbnew` needs the system interpreter; a venv without it fails at import.
 
 ## Ordering
 
-1.6 mm, HASL lead-free, 100 x 100 mm, 6 pieces. V-score on both axes; the cut
-lines are on `Dwgs.User` and the panel outline is the only thing on `Edge.Cuts`.
+1.6 mm, HASL lead-free, 100 x 150 mm, 6 pieces. V-score both axes: the cut lines
+are on `Dwgs.User`, the panel outline is the only thing on `Edge.Cuts`.

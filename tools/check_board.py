@@ -15,10 +15,11 @@ import sys
 import pcbnew
 
 TILE = 19.05
+PANEL_W, PANEL_H = 100.0, 150.0
 PITCH = 2.54
 ROW_SPAN = 15.24
 DRILL = 1.0
-GRID = 5
+GRID_W, GRID_H = 5, 7
 
 
 def mm(x):
@@ -30,8 +31,8 @@ def main(path):
     fails = []
 
     tiles = [f for f in board.GetFootprints() if f.GetReference().startswith("T")]
-    if len(tiles) != GRID * GRID:
-        fails.append(f"{len(tiles)} tiles, expected {GRID * GRID}")
+    if len(tiles) != GRID_W * GRID_H:
+        fails.append(f"{len(tiles)} tiles, expected {GRID_W * GRID_H}")
 
     for fp in tiles:
         ref = fp.GetReference()
@@ -46,8 +47,10 @@ def main(path):
 
         # every hole is on one of the two rows and the rows are ROW_SPAN apart
         ys = sorted({round(mm(p.GetPosition().y) - cy, 3) for p in holes})
-        if len(ys) != 2 or abs(abs(ys[0]) - ROW_SPAN / 2) > 0.01 or abs(abs(ys[1]) - ROW_SPAN / 2) > 0.01:
-            fails.append(f"{ref}: hole rows at {ys}, expected two rows {ROW_SPAN} mm apart")
+        # one row is allowed (SOT-89 has no tab pad), two is the norm; either way
+        # every row must sit on the edge of the 15.24 mm span
+        if len(ys) > 2 or any(abs(abs(y) - ROW_SPAN / 2) > 0.01 for y in ys):
+            fails.append(f"{ref}: hole rows at {ys}, expected rows at +/-{ROW_SPAN / 2}")
 
         # 2.54 mm pitch within a row, and the drill has to take a header pin
         for y in ys:
@@ -74,8 +77,9 @@ def main(path):
     # tiles sit on a pitch that leaves room to snap, all at the same size
     box = board.GetBoardEdgesBoundingBox()
     # the edge line is 0.1 mm wide, so the box is 0.1 mm larger than the board
-    if abs(pcbnew.ToMM(box.GetWidth()) - 100) > 0.15 or abs(pcbnew.ToMM(box.GetHeight()) - 100) > 0.15:
-        fails.append(f"board is {pcbnew.ToMM(box.GetWidth()):.2f} x {pcbnew.ToMM(box.GetHeight()):.2f} mm, expected 100 x 100")
+    if abs(pcbnew.ToMM(box.GetWidth()) - PANEL_W) > 0.15 or abs(pcbnew.ToMM(box.GetHeight()) - PANEL_H) > 0.15:
+        fails.append(f"board is {pcbnew.ToMM(box.GetWidth()):.2f} x {pcbnew.ToMM(box.GetHeight()):.2f} mm, "
+                     f"expected {PANEL_W} x {PANEL_H}")
 
     if fails:
         print(f"{len(fails)} problem(s):")
@@ -83,7 +87,7 @@ def main(path):
             print("  " + f)
         return 1
     print(f"{len(tiles)} tiles OK: {TILE} mm square, {PITCH} mm pitch, rows {ROW_SPAN} mm, "
-          f"hole = pin on every tile, 100 x 100 mm panel")
+          f"hole = pin on every tile, {PANEL_W} x {PANEL_H} mm panel")
     return 0
 
 
