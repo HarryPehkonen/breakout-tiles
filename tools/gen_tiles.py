@@ -18,6 +18,7 @@ Why the package is rotated: the generator tries rotations until the pads fall
 into one or two rows, then puts the holes in those same rows. Pad k and hole k
 share a row, so the trace only spreads sideways and cannot cross another.
 """
+import copy
 import math
 import os
 
@@ -156,6 +157,10 @@ def build_tile(board, label, lib, fpname, cx, cy, index):
     for p in src.Pads():
         pos = p.GetPosition()
         src_pads.append((p, pcbnew.ToMM(pos.x), pcbnew.ToMM(pos.y), p.GetSize()))
+
+    # carry the library's 3D model across, or the board opens as a bare panel
+    for model in src.Models():
+        fp.Add3DModel(copy.copy(model))
 
     pads = unique_pads(src_pads)
     chosen = None

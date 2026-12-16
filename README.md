@@ -3,6 +3,10 @@
 SMD packages on 0.1 in pins, for Manhattan and breadboard work. One V-scored
 sheet, snap the tiles off as needed.
 
+![panel](docs/panel.png)
+
+![3D](docs/panel-3d.png)
+
 ## The tile
 
 19.05 mm square (0.75 in). Two rows of plated holes on 2.54 mm pitch, 15.24 mm
