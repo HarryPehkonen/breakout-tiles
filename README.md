@@ -5,22 +5,22 @@ sheet, snap the tiles off as needed.
 
 ![panel](docs/panel.png)
 
-![3D](docs/panel-3d.png)
-
 ## The tile
 
 19.05 mm square (0.75 in). Two rows of plated holes on 2.54 mm pitch, 15.24 mm
 apart. 1.0 mm drill, 1.6 mm pad: takes a 0.64 mm square header post, a DIP socket
 pin, or a piece of 0.8 mm wire. Up to 7 pins a row.
 
-The package sits in the middle, rotated until its pads fall into one or two rows;
-the holes go in those same rows. Hole N is pin N, and the silk prints N beside
-every hole.
+All the copper is on the front. There are no traces, no pours and no vias on the
+back, so a tile can be glued flat onto copper clad without shorting anything to
+the island underneath it.
+
+The package sits in the middle, rotated until its pads fall into rows; the holes
+go on the same sides. Hole N is pin N, and the silk prints N beside every hole.
 
 Breadboard: yes. Pins land on the 0.1 in grid, the rows are 6 holes apart, and
-the tile sits on the header pins above the board. It spans 6 columns, so it uses
-up real estate -- Manhattan is where it is most at home, since it glues down to
-copper clad and takes 0.8 mm wire in any hole.
+the tile rides above the board on the header pins. It spans 6 columns, so it uses
+up real estate -- Manhattan is where it is most at home.
 
 ## Why the geometry is what it is
 
@@ -33,6 +33,10 @@ copper clad and takes 0.8 mm wire in any hole.
 - **A 1.2 mm straight escape out of each pad row** before the trace fans
   sideways. At 0.65 mm pitch a trace that angles immediately corners the
   neighbouring pad.
+- **A tab package's lead decides its row, not its tab.** The tab is the big pad
+  on the same pin, and if it sets the row the pin lands under the part's own body
+  and every neighbouring trace has to cross it. The tab keeps its big pad and is
+  wired to the pin's hole separately -- which is also the pad you solder for heat.
 - **Silk inset 0.6 mm**, because the V-score takes the first 0.4 mm of the edge.
 
 ## Tiles in this panel
@@ -45,7 +49,7 @@ copper clad and takes 0.8 mm wire in any hole.
 | SOT-23-3 | 2 | 2N7002-class FETs, BZX84 zeners |
 | SOT-23-6 | 1 | dual FETs and diodes |
 | SOIC-14 | 2 | quad gates, 74HCU04 in SOIC |
-| SMA | 2 | M7 (1N4007 SMD), CUS10S30-class rectifiers |
+| SMA | 2 | M7 (1N4007 SMD) rectifiers |
 | MSOP-8 | 2 | small op-amps |
 | TSSOP-8 | 2 | small logic and drivers |
 | SC-70-5 | 2 | single gates, tiny regulators |
@@ -53,18 +57,25 @@ copper clad and takes 0.8 mm wire in any hole.
 | SOT-323 | 2 | 3-pin signal parts |
 | SOT-223 | 2 | LM1117 / AMS1117 regulators |
 | SOT-89 | 2 | CL25N8 current sources |
+| SOD-323 | 2 | CUS10S30 rectifiers |
+| SOD-523 | 2 | 1N914BWT small-signal diodes |
+| DPAK | 2 | LM317M, tab is pin 2 |
 
-35 tiles, 5 x 7, on a 100 x 150 mm panel.
+41 tiles, plus one spare SOT-23-5 filling the grid: **42 tiles, 6 x 7, on a
+120 x 140 mm panel.**
 
-**Tab packages.** SOT-223's tab is the same pin as 2, so the tile brings out
-three holes and the tab stays a large solder pad, wired to pin 2's net. SOT-89
-has no tab pad in the library footprint, so its tile is a single row of three.
+**Tab tiles carry no pin numbers.** A tab package leaves about 0.7 mm between its
+leads and the hole row, and the frame sits 0.5 mm outside the holes, so a number
+would land on a pad or off the tile. The holes sit directly over their own leads,
+in order, so those tiles read without them.
 
 ## Not covered
 
+- **Chip passives** (0402/0603/0805/1206). A 0402 belongs next to the part it
+  serves, not on a breadboard adapter.
+- **32-pin QFN** (LCMXO2) and the ESP32 modules: not tile material.
 - **16 pins and up** (`SOIC-16`, `TSSOP-16`): 8 a row does not fit 7 at
-  19.05 mm. Needs a 20.32 mm tile, which breaks the uniform grid.
-- **QFN/DFN**: not breadboard material at any tile size.
+  19.05 mm, and a bigger tile breaks the uniform grid.
 - **SOT-23-8 and SOT-563**: they fit the envelope but fail clearance with the
   current 0.2 mm trace; they need a thinner trace and a longer escape first.
 
@@ -80,5 +91,5 @@ this chip fit a tile" is measured rather than assumed.
 
 ## Ordering
 
-1.6 mm, HASL lead-free, 100 x 150 mm, 6 pieces. V-score both axes: the cut lines
+1.6 mm, HASL lead-free, 120 x 140 mm, 6 pieces. V-score both axes: the cut lines
 are on `Dwgs.User`, the panel outline is the only thing on `Edge.Cuts`.

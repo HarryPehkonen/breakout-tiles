@@ -35,8 +35,8 @@ DRILL = 1.0          # 0.64 mm square posts, DIP socket pins, 0.8 mm wire
 PAD_D = 1.6          # 0.3 mm annular ring
 TRACK_W = 0.2
 ESCAPE = 1.2         # straight out of the pad row before fanning sideways
-PANEL_W = 100.0
-PANEL_H = 150.0
+PANEL_W = 120.0
+PANEL_H = 140.0
 SILK_INSET = 0.6     # the V-score takes the first 0.4 mm of the tile edge
 
 SOT = "Package_TO_SOT_SMD"
@@ -61,6 +61,9 @@ TYPES = [
     ("SOT-323",  SOT, "SOT-323_SC-70", 2),
     ("SOT-223",  SOT, "SOT-223-3_TabPin2", 2),   # regulator with a tab
     ("SOT-89",   SOT, "SOT-89-3", 2),            # single row, tab is not a pad
+    ("SOD-323",  DIO, "D_SOD-323", 2),           # CUS10S30 rectifiers
+    ("SOD-523",  DIO, "D_SOD-523", 2),           # 1N914BWT small-signal
+    ("DPAK",     SOT, "TO-252-3_TabPin2", 2),    # LM317M, tab is pin 2
 ]
 
 
@@ -89,9 +92,11 @@ def add_line(fp, cx, cy, x1, y1, x2, y2, layer, width=0.12):
     fp.Add(s)
 
 
-def add_text(fp, cx, cy, text, x, y, size=0.8):
+def add_text(fp, cx, cy, text, x, y, size=0.8, angle=0):
     t = pcbnew.PCB_TEXT(fp)
     t.SetText(text)
+    if angle:
+        t.SetTextAngle(pcbnew.EDA_ANGLE(angle, pcbnew.DEGREES_T))
     t.SetPosition(v(cx + x, cy + y))
     t.SetTextSize(v(size, size))
     t.SetTextThickness(mm(size * 0.15))
@@ -108,6 +113,8 @@ def unique_pads(src_pads):
     """One pad per pin number: a tab shares its pin's number, and it is not a row."""
     seen, out = set(), []
     for p, x, y, _s in src_pads:
+        if not p.GetNumber():
+            continue                  # a paste-only aperture, not a pin
         if p.GetNumber() in seen:
             continue
         seen.add(p.GetNumber())
@@ -115,29 +122,39 @@ def unique_pads(src_pads):
     return out
 
 
-def rows_for(pads, rot):
-    """Pads grouped into one or two rows after rotation, or None if it is messy."""
-    pts = []
-    for num, x, y in pads:
+def place_holes(src_pads, rot):
+    """One hole per pin, on the side where that pin's smallest pad sits.
+
+    A tab package has two pads on one pin: the lead and the tab, which is the big
+    one. The lead decides the row, because the tab would put the pin under the
+    part's own body and drag every neighbouring trace across it. The tab is then
+    wired to that pin's hole with a trace of its own.
+
+    Returns None if this rotation is no good, so the caller can try another.
+    """
+    per = {}
+    for p, x, y, s in src_pads:
+        num = p.GetNumber()
+        if not num:
+            continue                      # a paste-only aperture, not a pin
         rx, ry = rotate(x, y, rot)
-        pts.append((num, rx, ry))
-    ys = sorted({round(p[2], 1) for p in pts})
-    if len(ys) > 2:
-        return None
-    if len(ys) == 2:
-        # a two-row package: the part's own rows can be any distance apart, but
-        # it has to sit between the hole rows with clearance to spare
-        if ys[1] - ys[0] > 7.0:
+        per.setdefault(num, []).append((rx, ry, s.x * s.y))
+
+    rows = {-1: [], 1: []}
+    for num, entries in per.items():
+        rx, ry, _area = min(entries, key=lambda e: e[2])
+        rows[1 if ry >= 0 else -1].append((num, rx))
+
+    holes = {}
+    for side in (-1, 1):
+        pins = sorted(rows[side], key=lambda e: e[1])
+        if not pins:
+            continue
+        if len(pins) > 7:
             return None
-        mid = (ys[0] + ys[1]) / 2
-        top = sorted([p for p in pts if p[2] < mid], key=lambda p: p[1])
-        bot = sorted([p for p in pts if p[2] >= mid], key=lambda p: p[1])
-    else:
-        top = sorted(pts, key=lambda p: p[1])
-        bot = []
-    if not top or len(top) > 7 or len(bot) > 7:
-        return None
-    return top, bot
+        for i, (num, _x) in enumerate(pins):
+            holes[num] = (-PITCH * (len(pins) - 1) / 2 + PITCH * i, side * ROW_SPAN / 2)
+    return holes or None
 
 
 def build_tile(board, label, lib, fpname, cx, cy, index):
@@ -162,19 +179,21 @@ def build_tile(board, label, lib, fpname, cx, cy, index):
     for model in src.Models():
         fp.Add3DModel(copy.copy(model))
 
-    pads = unique_pads(src_pads)
     chosen = None
     for rot in (90, 270, 0, 180):
-        rows = rows_for(pads, rot)
-        if rows:
-            chosen = (rot, rows)
+        holes = place_holes(src_pads, rot)
+        if holes:
+            chosen = (rot, holes)
             break
     if not chosen:
-        raise SystemExit(f"{label}: no rotation puts the pads into one or two rows "
-                         f"of at most 7, ROW_SPAN apart")
-    rot, (top, bot) = chosen
+        raise SystemExit(f"{label}: no rotation puts the pads into rows of at most 7")
+    rot, holes = chosen
 
+    pmax = 0.0
     for p, x, y, _s in src_pads:
+        if p.GetAttribute() != pcbnew.PAD_ATTRIB_PTH:
+            rx, ry = rotate(x, y, rot)
+            pmax = max(pmax, abs(ry) + pcbnew.ToMM(_s.y) / 2)
         npad = pcbnew.PAD(fp)
         npad.SetNumber(p.GetNumber())
         npad.SetShape(p.GetShape())
@@ -196,17 +215,14 @@ def build_tile(board, label, lib, fpname, cx, cy, index):
     for (x1, y1, x2, y2) in ((-hw, -hh, hw, -hh), (hw, -hh, hw, hh),
                              (hw, hh, -hw, hh), (-hw, hh, -hw, -hh)):
         add_line(fp, cx, cy, x1, y1, x2, y2, pcbnew.F_SilkS)
-    add_text(fp, cx, cy, label, 0, -4.7, 0.9)
-    if bot:
-        add_text(fp, cx, cy, f"{len(top)}+{len(bot)}", 0, 4.7, 0.8)
+    label_y = -4.7 if pmax < 3.5 else -(pmax + 1.0)
+    add_text(fp, cx, cy, label, 0, label_y, 0.9)
+    n_top = sum(1 for _n, (_x, y) in holes.items() if y < 0)
+    n_bot = len(holes) - n_top
+    if pmax < 3.5:                      # only where the part leaves the room
+        add_text(fp, cx, cy, f"{n_top}+{n_bot}" if n_bot else f"{n_top}", 0, 4.7, 0.8)
 
-    # --- holes: same row as their pin, spread to 0.1 in --------------------
-    holes = {}
-    for i, (num, _x, _y) in enumerate(top):
-        holes[num] = (-PITCH * (len(top) - 1) / 2 + PITCH * i, -ROW_SPAN / 2)
-    for i, (num, _x, _y) in enumerate(bot):
-        holes[num] = (-PITCH * (len(bot) - 1) / 2 + PITCH * i, ROW_SPAN / 2)
-
+    # --- the holes (placement already decided above) -----------------------
     nets = {}
     for num in holes:
         net = pcbnew.NETINFO_ITEM(board, f"T{index:02d}.{num}")
@@ -224,7 +240,18 @@ def build_tile(board, label, lib, fpname, cx, cy, index):
         hpad.SetPosition(v(cx + hx, cy + hy))
         hpad.SetNet(nets[num])
         fp.Add(hpad)
-        add_text(fp, cx, cy, str(num), hx, hy + (1.6 if hy < 0 else -1.6), 0.8)
+        # inboard of the hole when the part is far enough away for the glyph to
+        # sit in that gap; otherwise beside the hole, in its own row. A tab part
+        # reaches within a millimetre of the hole row, and a two-digit label
+        # between two holes at 2.54 pitch does not fit.
+        if pmax + 1.2 < ROW_SPAN / 2 - 0.8:
+            add_text(fp, cx, cy, str(num), hx, hy + (1.5 if hy < 0 else -1.5), 0.8)
+        else:
+            # A tab package leaves 0.7 mm between its leads and the hole row, and
+            # the frame sits 0.5 mm outside the holes: there is nowhere to print a
+            # number that is not on a pad or off the tile. The holes sit directly
+            # over their own leads, in order, so the tile reads without them.
+            pass
 
     board.Add(fp)
 

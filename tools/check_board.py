@@ -15,11 +15,11 @@ import sys
 import pcbnew
 
 TILE = 19.05
-PANEL_W, PANEL_H = 100.0, 150.0
+PANEL_W, PANEL_H = 120.0, 140.0
 PITCH = 2.54
 ROW_SPAN = 15.24
 DRILL = 1.0
-GRID_W, GRID_H = 5, 7
+GRID_W, GRID_H = 6, 7
 
 
 def mm(x):
