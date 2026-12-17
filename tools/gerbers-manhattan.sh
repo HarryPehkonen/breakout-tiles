@@ -7,7 +7,7 @@ rm -rf build/fab-manhattan
 mkdir -p build/fab-manhattan
 
 kicad-cli pcb export gerbers --no-x2 --subtract-soldermask \
-    -l F.Cu,B.Cu,F.Paste,F.SilkS,F.Mask,Edge.Cuts \
+    -l F.Cu,B.Cu,F.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts \
     -o build/fab-manhattan manhattan.kicad_pcb
 
 # no holes anywhere in this design, so there is no drill file to send
@@ -22,6 +22,8 @@ fi
 
 kicad-cli pcb export pdf --mode-single -l F.Cu,F.SilkS,Edge.Cuts \
     -o build/fab-manhattan/panel-drawing.pdf manhattan.kicad_pcb
+kicad-cli pcb export pdf --mode-single --mirror -l B.SilkS,Edge.Cuts \
+    -o build/fab-manhattan/panel-back.pdf manhattan.kicad_pcb
 
 cat > build/fab-manhattan/README.txt <<'TXT'
 Manhattan breakout tiles - order notes
