@@ -23,13 +23,14 @@ kicad-cli pcb export pdf --mode-single -l F.Cu,F.SilkS,Edge.Cuts \
 cat > build/fab/README.txt <<'TXT'
 Breakout-tile panel - order notes
 
-Board:      120 x 140 mm, 1.6 mm FR4, 2 layers, 1 oz copper
+Board:      132.8 x 154.4 mm, 1.6 mm FR4, 2 layers, 1 oz copper
 Finish:     lead-free HASL
 Mark:       remove order number / no silkscreen mark
 Designs:    ONE. This is a single rectangular panel with no v-cut, no slots
             and no tabs. The 42 tiles are separated by the customer after
             receipt; the grid is printed on the silkscreen as a cutting guide
-            (see panel-drawing.pdf). 6 columns x 7 rows of 19.05 mm tiles.
+            (see panel-drawing.pdf). 6 columns x 7 rows of 19.05 mm tiles,
+            separated by 2.5 mm of bare laminate so a saw kerf clears the pads.
 Drill:      single tool, 1.0 mm - 250 holes, no slots.
 Assembly:   hand soldered, no assembly service, no position file.
 TXT

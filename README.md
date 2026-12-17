@@ -101,9 +101,14 @@ receipt. The tile grid is therefore printed on the **silkscreen**, which is
 their worked example too: a printed line is not a cut, so the panel stays one
 design and costs one board.
 
-Separating it is 13 straight cuts, not 42: six down the columns and seven across
-the rows. Keep the kerf at or under 2 mm -- each tile has 9.525 mm of half-width
-against 8.42 mm of copper, so a 1 mm diamond wheel leaves 0.6 mm of margin and a
-2.4 mm thin-kerf blade eats the annular rings.
+**The tiles are spaced 2.5 mm apart so a saw works.** That gap is bare laminate,
+and the silk guide runs down its middle: a 2.4 mm thin-kerf blade centred on the
+line cuts nothing but laminate, and each tile comes off at its full 19.05 mm with
+its annular rings intact. Without the gap the same blade takes 1.2 mm off each
+tile, which lands inside the pads -- the tile has 9.525 mm of half-width against
+8.42 mm of copper.
+
+Fifteen straight cuts, not 42: trims the border, then five down and six across
+inside the block. Set the fence once to a 21.55 mm step and repeat.
 
     ./tools/gerbers.sh        # build/fab + build/breakout-tiles-fab.zip

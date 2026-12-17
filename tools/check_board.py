@@ -12,14 +12,20 @@ whether it is the part it says it is.
 import math
 import sys
 
+import os
+import sys
+
 import pcbnew
 
-TILE = 19.05
-PANEL_W, PANEL_H = 120.0, 140.0
-PITCH = 2.54
-ROW_SPAN = 15.24
-DRILL = 1.0
-GRID_W, GRID_H = 6, 7
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_tiles as g          # the generator owns the geometry; never copy it
+
+TILE = g.TILE
+PANEL_W, PANEL_H = g.PANEL_W, g.PANEL_H
+PITCH = g.PITCH
+ROW_SPAN = g.ROW_SPAN
+DRILL = g.DRILL
+GRID_W, GRID_H = g.COLS, g.ROWS
 
 
 def mm(x):
@@ -74,7 +80,14 @@ def main(path):
             if not any(t.GetNetname() == net for t in board.GetTracks()):
                 fails.append(f"{ref}: pin {h.GetNumber()} has no track")
 
-    # tiles sit on a pitch that leaves room to snap, all at the same size
+    # room for the saw: the gap between two tiles has to be wider than a kerf,
+    # or the cut lands in the annular rings and the tile loses its pads
+    xs = sorted({round(t.GetPosition().x / 1e6, 3) for t in tiles})
+    if len(xs) > 1:
+        gap = min(b - a for a, b in zip(xs, xs[1:])) - TILE
+        if gap < 2.0:
+            fails.append(f"{gap:.2f} mm between tiles: a 2.4 mm kerf would cut the "
+                         f"annular rings, which end 1.1 mm inside the tile edge");
     box = board.GetBoardEdgesBoundingBox()
     # the edge line is 0.1 mm wide, so the box is 0.1 mm larger than the board
     if abs(pcbnew.ToMM(box.GetWidth()) - PANEL_W) > 0.15 or abs(pcbnew.ToMM(box.GetHeight()) - PANEL_H) > 0.15:

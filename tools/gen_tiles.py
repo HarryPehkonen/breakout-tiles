@@ -35,8 +35,11 @@ DRILL = 1.0          # 0.64 mm square posts, DIP socket pins, 0.8 mm wire
 PAD_D = 1.6          # 0.3 mm annular ring
 TRACK_W = 0.2
 ESCAPE = 1.2         # straight out of the pad row before fanning sideways
-PANEL_W = 120.0
-PANEL_H = 140.0
+COLS, ROWS = 6, 7
+GAP = 2.5            # bare laminate between tiles: the saw's kerf lands here
+BORDER = 3.0
+PANEL_W = COLS * TILE + (COLS - 1) * GAP + 2 * BORDER
+PANEL_H = ROWS * TILE + (ROWS - 1) * GAP + 2 * BORDER
 SILK_INSET = 0.6     # the V-score takes the first 0.4 mm of the tile edge
 
 SOT = "Package_TO_SOT_SMD"
@@ -290,8 +293,7 @@ def main():
     board = pcbnew.BOARD()
     board.SetCopperLayerCount(2)
 
-    cols = int(PANEL_W // TILE)
-    rows = int(PANEL_H // TILE)
+    cols, rows = COLS, ROWS
     slots = [(c, r) for r in range(rows) for c in range(cols)]
     order = []
     for label, lib, fpname, count in TYPES:
@@ -301,11 +303,12 @@ def main():
     order += [TYPES[0][0]] * (len(slots) - len(order))
     spec = {t[0]: t for t in TYPES}
 
-    x0 = (PANEL_W - cols * TILE) / 2 + TILE / 2
-    y0 = (PANEL_H - rows * TILE) / 2 + TILE / 2
+    step = TILE + GAP
+    x0 = BORDER + TILE / 2
+    y0 = BORDER + TILE / 2
     for i, (label, (c, r)) in enumerate(zip(order, slots)):
         _, lib, fpname, _n = spec[label]
-        build_tile(board, label, lib, fpname, x0 + c * TILE, y0 + r * TILE, i)
+        build_tile(board, label, lib, fpname, x0 + c * step, y0 + r * step, i)
 
     for (a, b, c, d) in ((0, 0, PANEL_W, 0), (PANEL_W, 0, PANEL_W, PANEL_H),
                          (PANEL_W, PANEL_H, 0, PANEL_H), (0, PANEL_H, 0, 0)):
@@ -317,26 +320,30 @@ def main():
         s.SetWidth(mm(0.1))
         board.Add(s)
 
-    # The grid is a SILKSCREEN cutting guide, not a V-cut. JLCPCB charges per
-    # design the moment the artwork is separable -- v-cut, milling or slots --
-    # and their own rule gives the cheap route: one rectangle, no cuts at all,
-    # separated by the customer afterwards. Thirteen straight cuts at home, and
-    # the lines are printed where the saw goes.
-    for k in range(cols + 1):
-        x = x0 - TILE / 2 + k * TILE
+    # The cuts are SILKSCREEN guides, not geometry. JLCPCB charges per design the
+    # moment the artwork is separable -- v-cut, milling or slots -- and their own
+    # guidance for a prototype is one rectangle with no separation at all. The
+    # 2.5 mm gap between tiles is bare laminate: a 2.4 mm thin-kerf blade down the
+    # middle of it never touches a pad, which is what makes a table saw usable.
+    sil_top = BORDER
+    sil_bot = BORDER + rows * TILE + (rows - 1) * GAP
+    sil_left = BORDER
+    sil_right = BORDER + cols * TILE + (cols - 1) * GAP
+    for k in range(1, cols):
+        x = BORDER + k * TILE + (k - 0.5) * GAP
         s = pcbnew.PCB_SHAPE(board)
         s.SetShape(pcbnew.SHAPE_T_SEGMENT)
-        s.SetStart(v(x, y0 - TILE / 2))
-        s.SetEnd(v(x, y0 - TILE / 2 + rows * TILE))
+        s.SetStart(v(x, sil_top))
+        s.SetEnd(v(x, sil_bot))
         s.SetLayer(pcbnew.F_SilkS)
         s.SetWidth(mm(0.15))
         board.Add(s)
-    for k in range(rows + 1):
-        y = y0 - TILE / 2 + k * TILE
+    for k in range(1, rows):
+        y = BORDER + k * TILE + (k - 0.5) * GAP
         s = pcbnew.PCB_SHAPE(board)
         s.SetShape(pcbnew.SHAPE_T_SEGMENT)
-        s.SetStart(v(x0 - TILE / 2, y))
-        s.SetEnd(v(x0 - TILE / 2 + cols * TILE, y))
+        s.SetStart(v(sil_left, y))
+        s.SetEnd(v(sil_right, y))
         s.SetLayer(pcbnew.F_SilkS)
         s.SetWidth(mm(0.15))
         board.Add(s)
