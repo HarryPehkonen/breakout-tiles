@@ -95,7 +95,7 @@ def add_line(fp, cx, cy, x1, y1, x2, y2, layer, width=0.12):
     fp.Add(s)
 
 
-def add_text(fp, cx, cy, text, x, y, size=0.8, angle=0):
+def add_text(fp, cx, cy, text, x, y, size=0.8, angle=0, layer=None, mirror=False):
     t = pcbnew.PCB_TEXT(fp)
     t.SetText(text)
     if angle:
@@ -103,7 +103,9 @@ def add_text(fp, cx, cy, text, x, y, size=0.8, angle=0):
     t.SetPosition(v(cx + x, cy + y))
     t.SetTextSize(v(size, size))
     t.SetTextThickness(mm(size * 0.15))
-    t.SetLayer(pcbnew.F_SilkS)
+    t.SetLayer(pcbnew.F_SilkS if layer is None else layer)
+    if mirror:
+        t.SetMirrored(True)
     fp.Add(t)
 
 
@@ -287,6 +289,18 @@ def _track(board, net, x1, y1, x2, y2):
     board.Add(t)
 
 
+def write_lib_table():
+    """Both libraries, whichever generator runs: they share one table, and a
+    generator that writes only its own entry deletes the other one."""
+    entries = [("Breakout", "Breakout.pretty", "SMD breakout tiles"),
+               ("Manhattan", "Manhattan.pretty", "Manhattan tiles")]
+    body = "".join(
+        f'  (lib (name "{n}")(type "KiCad")(uri "${{KIPRJMOD}}/{d}")(options "")'
+        f'(descr "{c}"))\n' for n, d, c in entries)
+    with open(os.path.join(ROOT, "fp-lib-table"), "w", encoding="utf-8") as fh:
+        fh.write("(fp_lib_table\n" + body + ")\n")
+
+
 def main():
     os.makedirs(BUILD, exist_ok=True)
     out = os.path.join(ROOT, "tiles.kicad_pcb")
@@ -357,10 +371,7 @@ def main():
             continue
         seen.add(name)
         pcbnew.PCB_IO_KICAD_SEXPR().FootprintSave(libdir, fp)
-    with open(os.path.join(ROOT, "fp-lib-table"), "w", encoding="utf-8") as fh:
-        fh.write('(fp_lib_table\n  (lib (name "Breakout")(type "KiCad")'
-                 '(uri "${KIPRJMOD}/Breakout.pretty")(options "")'
-                 '(descr "SMD breakout tiles"))\n)\n')
+    write_lib_table()
 
     board.Save(out)
     print(f"{out}: {len(order)} tiles ({cols}x{rows} grid, {PANEL_W} x {PANEL_H} mm), "

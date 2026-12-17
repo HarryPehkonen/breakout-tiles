@@ -46,21 +46,24 @@ PANEL_W = COLS * TILE + (COLS - 1) * GAP + 2 * BORDER
 PANEL_H = ROWS * TILE + (ROWS - 1) * GAP + 2 * BORDER
 
 TYPES = [
-    ("SOT-23-5", gt.SOT, "SOT-23-5", 8),
-    ("SOT-23-3", gt.SOT, "SOT-23", 5),
-    ("SOT-23-6", gt.SOT, "SOT-23-6", 4),
-    ("TSSOP-14", gt.SO, "TSSOP-14_4.4x5mm_P0.65mm", 8),
-    ("SOIC-8",   gt.SO, "SOIC-8_3.9x4.9mm_P1.27mm", 6),
-    ("SOIC-14",  gt.SO, "SOIC-14_3.9x8.7mm_P1.27mm", 4),
-    ("MSOP-8",   gt.SO, "MSOP-8_3x3mm_P0.65mm", 4),
-    ("TSSOP-8",  gt.SO, "TSSOP-8_3x3mm_P0.65mm", 3),
-    ("SC-70-5",  gt.SOT, "SOT-353_SC-70-5", 4),
-    ("SC-70-6",  gt.SOT, "SOT-363_SC-70-6", 4),
-    ("SOT-323",  gt.SOT, "SOT-323_SC-70", 4),
-    ("SOD-323",  gt.DIO, "D_SOD-323", 4),
+    ("SOT-23-6", gt.SOT, "SOT-23-6", 14),
+    ("SC-70-6",  gt.SOT, "SOT-363_SC-70-6", 10),
+    ("SOIC-8",   gt.SO, "SOIC-8_3.9x4.9mm_P1.27mm", 8),
+    ("TSSOP-14", gt.SO, "TSSOP-14_4.4x5mm_P0.65mm", 10),
+    ("SOIC-14",  gt.SO, "SOIC-14_3.9x8.7mm_P1.27mm", 6),
+    ("MSOP-8",   gt.SO, "MSOP-8_3x3mm_P0.65mm", 5),
+    ("TSSOP-8",  gt.SO, "TSSOP-8_3x3mm_P0.65mm", 4),
+    ("SMA",      gt.DIO, "D_SMA", 3),
+    ("SOD-323",  gt.DIO, "D_SOD-323", 2),
     ("SOD-523",  gt.DIO, "D_SOD-523", 2),
-    ("SMA",      gt.DIO, "D_SMA", 4),
 ]
+
+# printed on the BACK, so the top carries only pin numbers: what seats here,
+# and where the number that shifts actually goes
+COMPAT = {
+    "SOT-23-6": ("SOT-23-3/-5/-6", "5p:5=6  3p:3=5"),
+    "SC-70-6":  ("SC-70-5/-6/SOT-323", "5p:5=6  3p:3=5"),
+}
 
 
 def pad_rows(src_pads, rot):
@@ -165,6 +168,10 @@ def build_tile(board, label, lib, fpname, cx, cy, index):
     # --- the shell ---------------------------------------------------------
     h = TILE / 2 - SILK_INSET
     gt.add_text(fp, 0, 0, label, -h, 0, 0.8, angle=90)
+    if label in COMPAT:
+        one, two = COMPAT[label]
+        gt.add_text(fp, 0, 0, one, 0, h - 2.4, 0.8, layer=pcbnew.B_SilkS, mirror=True)
+        gt.add_text(fp, 0, 0, two, 0, h - 0.5, 0.8, layer=pcbnew.B_SilkS, mirror=True)
     # the pin numbers identify the pins now, so the corner marker is gone:
     # in the corner it sat on the outermost wire pad's mask
 
@@ -256,6 +263,7 @@ def main():
             continue
         seen.add(name)
         pcbnew.PCB_IO_KICAD_SEXPR().FootprintSave(libdir, fp)
+    gt.write_lib_table()
 
     board.Save(out)
     print(f"{out}: {len(order)} tiles ({COLS}x{ROWS}, {PANEL_W:.1f} x {PANEL_H:.1f} mm), "

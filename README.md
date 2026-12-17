@@ -131,6 +131,15 @@ at **0.6 mm**: the thinnest thickness that still gets lead-free HASL.
   and the break lands in material belonging to neither tile.
 - **0.5 mm of bare laminate** between the outer pad edge and the cut, so the
   knife has somewhere to go without reaching copper.
+- **Two lands cover six packages.** A `SOT-23-6` land seats SOT-23-3, -5 and -6;
+  a `SC-70-6` land seats SC-70-5, -6 and SOT-323. Measured, not assumed: all
+  three SOT-23 variants put their leads on the same y grid, and the -6 pad is
+  1.32 mm long, which swallows the plain SOT-23's 0.2 mm narrower span. The two
+  families do not mix -- 0.95 mm against 0.65 mm pitch leaves a lead 0.3 mm past
+  the nearest pad.
+- **The compatibility note is on the back.** Front: package name and pin numbers
+  only. Back: `SOT-23-3/-5/-6` and `5p:5=6  3p:3=5`, so you read it while
+  choosing the part, then glue that face down.
 - 64 tiles, 8 x 8, on 151.4 x 151.4 mm.
 
     /usr/bin/python3 tools/gen_manhattan.py

@@ -3,11 +3,11 @@
 	(generator "pcbnew")
 	(generator_version "9.0")
 	(layer "F.Cu")
-	(property "Reference" "M59"
+	(property "Reference" "M63"
 		(at 0 0 0)
 		(layer "F.SilkS")
 		(hide yes)
-		(uuid "4a4cb10c-c922-4602-9612-17adc42bef2b")
+		(uuid "89706f4c-6077-416d-b6ca-8d22025a450c")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -18,7 +18,7 @@
 	(property "Value" "SOD-523"
 		(at 0 0 0)
 		(layer "F.Fab")
-		(uuid "12f25568-8ea8-46b0-a201-c4d79e9f23f2")
+		(uuid "e32ab2f8-49f8-4cb1-8c81-71ab678bf7b7")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -30,7 +30,7 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "f4518e1f-e328-4636-b8ca-96df6ae58df9")
+		(uuid "846c9b72-3b17-4a3a-8568-711e2c88a337")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -42,7 +42,7 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "2ac6f83b-6036-480b-85fd-8279d7c7cd8f")
+		(uuid "67510646-95fe-4155-bb38-30a9581b1422")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -50,10 +50,10 @@
 			)
 		)
 	)
-	(fp_text user "2"
-		(at 0 -5.95 0)
+	(fp_text user "SOD-523"
+		(at -8.5 0 90)
 		(layer "F.SilkS")
-		(uuid "6d91c267-98a4-4bfa-a3b1-0b75f47e4fcb")
+		(uuid "0a39ace9-4ee1-4a1a-8f73-756033df6aa4")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -64,7 +64,7 @@
 	(fp_text user "1"
 		(at 0 5.95 0)
 		(layer "F.SilkS")
-		(uuid "83959c3b-afe3-4d93-9655-b8a4170b0fa5")
+		(uuid "b8255fdf-a975-4fd8-98e8-896c337f5bf9")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -72,10 +72,10 @@
 			)
 		)
 	)
-	(fp_text user "SOD-523"
-		(at -8.5 0 90)
+	(fp_text user "2"
+		(at 0 -5.95 0)
 		(layer "F.SilkS")
-		(uuid "bb32bc31-9906-4e78-bd18-8cd022ba33ce")
+		(uuid "dace88b9-e194-4b46-bef7-f24b8e53ed44")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -89,19 +89,19 @@
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
 		(thermal_bridge_angle 45)
-		(uuid "8dfee936-e7e2-403a-addb-50b4d8685f1f")
+		(uuid "5d25fdbb-e304-4052-aef0-8232104006dd")
 	)
 	(pad "1" smd circle
 		(at 0 7.7)
 		(size 1.6 1.6)
 		(layers "F.Cu" "F.Mask" "F.Paste")
-		(uuid "fbe48974-1a42-459a-9bc7-3b6ab3d566e7")
+		(uuid "7b33d79b-7419-4193-97d9-996c0ecfc9f6")
 	)
 	(pad "2" smd circle
 		(at 0 -7.7)
 		(size 1.6 1.6)
 		(layers "F.Cu" "F.Mask" "F.Paste")
-		(uuid "fe882ad1-8a13-4b51-a170-2d2ec530c9d0")
+		(uuid "414d3420-2e31-4065-ae73-20aea09fb8b5")
 	)
 	(pad "2" smd roundrect
 		(at 0 -0.7 270)
@@ -109,7 +109,7 @@
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
 		(thermal_bridge_angle 45)
-		(uuid "84a10b7d-81be-4001-8c9d-9eddcbd179e0")
+		(uuid "4db58fbf-8db8-49cf-a9bd-a0563ca1c099")
 	)
 	(embedded_fonts no)
 	(model "${KICAD9_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SOD-523.step"
