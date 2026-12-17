@@ -115,25 +115,23 @@ inside the block. Set the fence once to a 21.55 mm step and repeat.
 
 ## The Manhattan tiles (manhattan.kicad_pcb)
 
-A second design for glue-down, wire-point-to-point work on copper clad.
-Ordered at **0.6 mm**: the thinnest thickness that still gets lead-free HASL,
-and still light enough for a knife to score.
+A second design for glue-down, wire-point-to-point work on copper clad. Ordered
+at **0.6 mm**: the thinnest thickness that still gets lead-free HASL.
 
-- **No holes at all.** No drilling, no plating, nothing to catch a knife -- which
-  is what keeps the sheet thin: 0.6 mm, no drilling to pay for.
-- **The part keeps its own land, and every pin gets a second pad outside it.**
-  The wire pad sits outboard of the footprint, joined by a short straight trace,
-  so the two are visibly different things: the part's land stays exactly as the
-  datasheet draws it, and the wire lands on a pad you can see.
-- **The wire pad is 0.8 x 1.6 mm, narrowed to fit the row.** At 0.65 mm pitch that
-  means 0.4 mm wide with 0.25 mm between neighbours. A wider palm at that pitch
-  would short, and widening the pitch instead forces a fan whose traces graze the
-  pad next door -- both were tried and both failed DRC.
-- **Tiles 14 mm square, gap 0.2 mm, one silkscreen line down the middle.** A
-  SOIC-14 spans 7.62 mm and still needs a wire pad and a label either side.
-  90 tiles, 9 x 10, on 133.6 x 147.8 mm.
-- The label stands on end in the left margin; no pin numbers, because at 0.65 mm
-  pitch there is nowhere to put them.
+- **No holes at all.** No drilling, no plating, nothing to catch a knife.
+- **The wire pads are the DIP tile's rings, without the drill.** 1.6 mm round
+  pads on 2.54 mm pitch, 7 a row, with the pin number printed beside each one --
+  the same size and the same spacing that made the breadboard tile easy to
+  hand-solder. The part keeps its own land in the middle, and each pad fans out
+  to its wire pad on a single straight trace.
+- **18 mm tiles.** Seven wire pads on 0.1 in pitch is 15.24 mm of span; at 14 mm
+  the pads had to be squeezed to the part's own 0.65 mm pitch and became too
+  small to solder comfortably.
+- **Gap 0.2 mm, one silkscreen line down the middle.** Score on the line, snap,
+  and the break lands in material belonging to neither tile.
+- **0.5 mm of bare laminate** between the outer pad edge and the cut, so the
+  knife has somewhere to go without reaching copper.
+- 64 tiles, 8 x 8, on 151.4 x 151.4 mm.
 
     /usr/bin/python3 tools/gen_manhattan.py
     /usr/bin/python3 tools/check_manhattan.py manhattan.kicad_pcb
@@ -142,6 +140,5 @@ and still light enough for a knife to score.
 The checker refuses a through-hole, a pin with no wire pad outside the footprint,
 a gap that is not 0.2 mm, and a tile with no pads at all.
 
-**Cutting 0.6 mm:** score on the printed line, both faces, and snap -- a few more
-passes than 0.4 mm, and 3.4x stiffer, which helps if you ever stencil it. Shears
-cut it too, but they shear and bend, and a 14 mm tile doesn't recover from that.
+**Cutting 0.6 mm:** score on the printed line, both faces, and snap. Shears cut it
+too, but they shear and bend, and an 18 mm tile doesn't recover from that.

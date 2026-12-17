@@ -26,15 +26,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 BUILD = os.path.join(ROOT, "build")
 
-TILE = 14.0          # 14 mm: a 7.62 mm package span plus a wire-pad row each side
+TILE = 18.0          # 18 mm: 7 wire pads on 2.54 mm pitch is 15.24 mm of span
 GAP = 0.2            # the knife scores down the middle of this
 BORDER = 3.0
-COLS, ROWS = 9, 10
+COLS, ROWS = 8, 8
 F_PAD = pcbnew.LSET()
 for _l in (pcbnew.F_Cu, pcbnew.F_Paste, pcbnew.F_Mask):
     F_PAD.AddLayer(_l)
 
-PALM_W, PALM_H = 0.9, 1.8      # a real landing pad: 0.9 x 1.8 mm
+WIRE_D = 1.6                   # the wire pad: same size as the DIP tile's ring
+WIRE_PITCH = 2.54              # and the same 0.1 in spacing -- that is the point
 CUT_MARGIN = 0.5               # bare laminate between the outer copper and the knife
 PALM_REACH = 0.9               # gap between the part's pad and its wire pad
 TRACK_W = 0.15
@@ -45,19 +46,19 @@ PANEL_W = COLS * TILE + (COLS - 1) * GAP + 2 * BORDER
 PANEL_H = ROWS * TILE + (ROWS - 1) * GAP + 2 * BORDER
 
 TYPES = [
-    ("SOT-23-5", gt.SOT, "SOT-23-5", 12),
-    ("SOT-23-3", gt.SOT, "SOT-23", 8),
-    ("SOT-23-6", gt.SOT, "SOT-23-6", 6),
-    ("TSSOP-14", gt.SO, "TSSOP-14_4.4x5mm_P0.65mm", 12),
-    ("SOIC-8",   gt.SO, "SOIC-8_3.9x4.9mm_P1.27mm", 8),
-    ("SOIC-14",  gt.SO, "SOIC-14_3.9x8.7mm_P1.27mm", 6),
-    ("MSOP-8",   gt.SO, "MSOP-8_3x3mm_P0.65mm", 6),
-    ("TSSOP-8",  gt.SO, "TSSOP-8_3x3mm_P0.65mm", 5),
-    ("SC-70-5",  gt.SOT, "SOT-353_SC-70-5", 5),
-    ("SC-70-6",  gt.SOT, "SOT-363_SC-70-6", 5),
-    ("SOT-323",  gt.SOT, "SOT-323_SC-70", 5),
-    ("SOD-323",  gt.DIO, "D_SOD-323", 5),
-    ("SOD-523",  gt.DIO, "D_SOD-523", 3),
+    ("SOT-23-5", gt.SOT, "SOT-23-5", 8),
+    ("SOT-23-3", gt.SOT, "SOT-23", 5),
+    ("SOT-23-6", gt.SOT, "SOT-23-6", 4),
+    ("TSSOP-14", gt.SO, "TSSOP-14_4.4x5mm_P0.65mm", 8),
+    ("SOIC-8",   gt.SO, "SOIC-8_3.9x4.9mm_P1.27mm", 6),
+    ("SOIC-14",  gt.SO, "SOIC-14_3.9x8.7mm_P1.27mm", 4),
+    ("MSOP-8",   gt.SO, "MSOP-8_3x3mm_P0.65mm", 4),
+    ("TSSOP-8",  gt.SO, "TSSOP-8_3x3mm_P0.65mm", 3),
+    ("SC-70-5",  gt.SOT, "SOT-353_SC-70-5", 4),
+    ("SC-70-6",  gt.SOT, "SOT-363_SC-70-6", 4),
+    ("SOT-323",  gt.SOT, "SOT-323_SC-70", 4),
+    ("SOD-323",  gt.DIO, "D_SOD-323", 4),
+    ("SOD-523",  gt.DIO, "D_SOD-523", 2),
     ("SMA",      gt.DIO, "D_SMA", 4),
 ]
 
@@ -85,12 +86,9 @@ def pad_rows(src_pads, rot):
     return rows
 
 
-def row_pitch(pins):
-    """The pitch the part's own pads sit at in this row."""
-    if len(pins) < 2:
-        return 0.0
-    xs = sorted(r[1] for r in pins)
-    return min(b - a for a, b in zip(xs, xs[1:]))
+def wire_positions(n):
+    """Wire pads on 0.1 in pitch, centred -- the same rows the DIP tile had."""
+    return [-WIRE_PITCH * (n - 1) / 2 + WIRE_PITCH * i for i in range(n)]
 
 
 def build_tile(board, label, lib, fpname, cx, cy, index):
@@ -149,30 +147,26 @@ def build_tile(board, label, lib, fpname, cx, cy, index):
     palms = []
     for side, pins in rows.items():
         pins = sorted(pins, key=lambda r: r[1])
-        pitch = row_pitch(pins)
-        palm_w = max(0.4, min(PALM_W, pitch - 0.3)) if pitch else PALM_W
-        for i, (num, _padx, ry) in enumerate(pins):
-            px = -pitch * (len(pins) - 1) / 2 + pitch * i
+        xs = wire_positions(len(pins))
+        for i, (num, _padx, _ry) in enumerate(pins):
+            px = xs[i]
             palm = pcbnew.PAD(fp)
             palm.SetNumber(str(num))
-            palm.SetShape(pcbnew.PAD_SHAPE_ROUNDRECT)
-            palm.SetSize(gt.v(palm_w, PALM_H))
-            palm.SetRoundRectRadiusRatio(0.25)
+            palm.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
+            palm.SetSize(gt.v(WIRE_D, WIRE_D))
             palm.SetAttribute(pcbnew.PAD_ATTRIB_SMD)
             palm.SetLayerSet(F_PAD)
-            # two staggered lanes: the neighbour of a wire pad is a lane away,
-            # which is what lets a 0.65 mm fan reach 1.6 mm pads without the
-            # trace grazing the pad next door
-            py = side * (TILE / 2 - CUT_MARGIN - PALM_H / 2)
+            py = side * (TILE / 2 - CUT_MARGIN - WIRE_D / 2)
             palm.SetPosition(gt.v(px, py))
             fp.Add(palm)
+            gt.add_text(fp, 0, 0, str(num), px, py + (1.75 if py < 0 else -1.75), 0.8)
             palms.append((num, px, py, list(part_xy[str(num)])))
 
     # --- the shell ---------------------------------------------------------
     h = TILE / 2 - SILK_INSET
     gt.add_text(fp, 0, 0, label, -h, 0, 0.8, angle=90)
-    gt.add_line(fp, 0, 0, -h + 0.4, -h + 0.4, -h + 1.2, -h + 0.4, pcbnew.F_SilkS, 0.3)
-    gt.add_line(fp, 0, 0, -h + 0.4, -h + 0.4, -h + 0.4, -h + 1.2, pcbnew.F_SilkS, 0.3)
+    # the pin numbers identify the pins now, so the corner marker is gone:
+    # in the corner it sat on the outermost wire pad's mask
 
     fp.SetPosition(gt.v(cx, cy))
     board.Add(fp)
