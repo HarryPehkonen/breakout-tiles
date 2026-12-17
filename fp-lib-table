@@ -1,3 +1,4 @@
 (fp_lib_table
   (lib (name "Breakout")(type "KiCad")(uri "${KIPRJMOD}/Breakout.pretty")(options "")(descr "SMD breakout tiles"))
+  (lib (name "Manhattan")(type "KiCad")(uri "${KIPRJMOD}/Manhattan.pretty")(options "")(descr "Manhattan tiles"))
 )
