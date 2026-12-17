@@ -89,7 +89,21 @@ this chip fit a tile" is measured rather than assumed.
 
 `pcbnew` needs the system interpreter; a venv without it fails at import.
 
-## Ordering
+## Ordering: one design, no cuts
 
-1.6 mm, HASL lead-free, 120 x 140 mm, 6 pieces. V-score both axes: the cut lines
-are on `Dwgs.User`, the panel outline is the only thing on `Edge.Cuts`.
+1.6 mm, lead-free HASL, 120 x 140 mm. **No V-cut, no slots, no tabs** -- and
+that is the point, not an omission.
+
+JLCPCB charges per design the moment the artwork is separable, by v-cut,
+milling *or* slots. Their own guidance for a prototype is to keep every design
+inside one rectangular outline with no separation at all, and split it after
+receipt. The tile grid is therefore printed on the **silkscreen**, which is
+their worked example too: a printed line is not a cut, so the panel stays one
+design and costs one board.
+
+Separating it is 13 straight cuts, not 42: six down the columns and seven across
+the rows. Keep the kerf at or under 2 mm -- each tile has 9.525 mm of half-width
+against 8.42 mm of copper, so a 1 mm diamond wheel leaves 0.6 mm of margin and a
+2.4 mm thin-kerf blade eats the annular rings.
+
+    ./tools/gerbers.sh        # build/fab + build/breakout-tiles-fab.zip

@@ -317,24 +317,28 @@ def main():
         s.SetWidth(mm(0.1))
         board.Add(s)
 
-    # V-score on Dwgs.User, which is how the fab is told to cut rather than rout.
+    # The grid is a SILKSCREEN cutting guide, not a V-cut. JLCPCB charges per
+    # design the moment the artwork is separable -- v-cut, milling or slots --
+    # and their own rule gives the cheap route: one rectangle, no cuts at all,
+    # separated by the customer afterwards. Thirteen straight cuts at home, and
+    # the lines are printed where the saw goes.
     for k in range(cols + 1):
         x = x0 - TILE / 2 + k * TILE
         s = pcbnew.PCB_SHAPE(board)
         s.SetShape(pcbnew.SHAPE_T_SEGMENT)
-        s.SetStart(v(x, 0))
-        s.SetEnd(v(x, PANEL_H))
-        s.SetLayer(pcbnew.Dwgs_User)
-        s.SetWidth(mm(0.3))
+        s.SetStart(v(x, y0 - TILE / 2))
+        s.SetEnd(v(x, y0 - TILE / 2 + rows * TILE))
+        s.SetLayer(pcbnew.F_SilkS)
+        s.SetWidth(mm(0.15))
         board.Add(s)
     for k in range(rows + 1):
         y = y0 - TILE / 2 + k * TILE
         s = pcbnew.PCB_SHAPE(board)
         s.SetShape(pcbnew.SHAPE_T_SEGMENT)
-        s.SetStart(v(0, y))
-        s.SetEnd(v(PANEL_W, y))
-        s.SetLayer(pcbnew.Dwgs_User)
-        s.SetWidth(mm(0.3))
+        s.SetStart(v(x0 - TILE / 2, y))
+        s.SetEnd(v(x0 - TILE / 2 + cols * TILE, y))
+        s.SetLayer(pcbnew.F_SilkS)
+        s.SetWidth(mm(0.15))
         board.Add(s)
 
     libdir = os.path.join(ROOT, "Breakout.pretty")
