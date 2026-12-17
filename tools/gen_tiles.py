@@ -325,7 +325,7 @@ def main():
         s.SetStart(v(x, 0))
         s.SetEnd(v(x, PANEL_H))
         s.SetLayer(pcbnew.Dwgs_User)
-        s.SetWidth(mm(0.1))
+        s.SetWidth(mm(0.3))
         board.Add(s)
     for k in range(rows + 1):
         y = y0 - TILE / 2 + k * TILE
@@ -334,7 +334,7 @@ def main():
         s.SetStart(v(0, y))
         s.SetEnd(v(PANEL_W, y))
         s.SetLayer(pcbnew.Dwgs_User)
-        s.SetWidth(mm(0.1))
+        s.SetWidth(mm(0.3))
         board.Add(s)
 
     libdir = os.path.join(ROOT, "Breakout.pretty")
