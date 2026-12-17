@@ -26,8 +26,8 @@ kicad-cli pcb export pdf --mode-single -l F.Cu,F.SilkS,Edge.Cuts \
 cat > build/fab-manhattan/README.txt <<'TXT'
 Manhattan breakout tiles - order notes
 
-Board:      136.8 x 151.4 mm, 0.4 mm FR4, 2 layers, 1 oz copper
-Finish:     lead-free HASL
+Board:      133.6 x 147.8 mm, 0.6 mm FR4, 2 layers, 1 oz copper
+Finish:     lead-free HASL (0.6 mm is the thinnest that still allows it)
 Mark:       remove order number / no silkscreen mark
 Designs:    ONE. Single rectangular panel, no v-cut, no slots, no tabs.
             The 90 tiles are separated by the customer after receipt; the grid

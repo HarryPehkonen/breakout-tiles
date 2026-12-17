@@ -116,9 +116,11 @@ inside the block. Set the fence once to a 21.55 mm step and repeat.
 ## The Manhattan tiles (manhattan.kicad_pcb)
 
 A second design for glue-down, wire-point-to-point work on copper clad.
+Ordered at **0.6 mm**: the thinnest thickness that still gets lead-free HASL,
+and still light enough for a knife to score.
 
 - **No holes at all.** No drilling, no plating, nothing to catch a knife -- which
-  is what lets the sheet be ordered at **0.4 mm**.
+  is what keeps the sheet thin: 0.6 mm, no drilling to pay for.
 - **The part keeps its own land, and every pin gets a second pad outside it.**
   The wire pad sits outboard of the footprint, joined by a short straight trace,
   so the two are visibly different things: the part's land stays exactly as the
@@ -140,5 +142,6 @@ A second design for glue-down, wire-point-to-point work on copper clad.
 The checker refuses a through-hole, a pin with no wire pad outside the footprint,
 a gap that is not 0.2 mm, and a tile with no pads at all.
 
-**Cutting 0.4 mm:** score on the printed line, both faces, and snap. Shears cut it
-too, but they shear and bend, and a 14 mm tile doesn't recover from that.
+**Cutting 0.6 mm:** score on the printed line, both faces, and snap -- a few more
+passes than 0.4 mm, and 3.4x stiffer, which helps if you ever stencil it. Shears
+cut it too, but they shear and bend, and a 14 mm tile doesn't recover from that.

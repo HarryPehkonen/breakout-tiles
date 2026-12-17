@@ -34,11 +34,12 @@ F_PAD = pcbnew.LSET()
 for _l in (pcbnew.F_Cu, pcbnew.F_Paste, pcbnew.F_Mask):
     F_PAD.AddLayer(_l)
 
-PALM_W, PALM_H = 0.8, 1.6      # a tall narrow palm: wire lands on it, pitch stays tight
+PALM_W, PALM_H = 0.9, 1.8      # a real landing pad: 0.9 x 1.8 mm
+CUT_MARGIN = 0.5               # bare laminate between the outer copper and the knife
 PALM_REACH = 0.9               # gap between the part's pad and its wire pad
 TRACK_W = 0.15
-ESCAPE = 0.9                   # straight out of the pad row before fanning
-SILK_INSET = 0.5
+ESCAPE = 1.0                   # straight out of the pad row before fanning
+SILK_INSET = 0.5   # unused now that the frame is gone; kept for the label
 
 PANEL_W = COLS * TILE + (COLS - 1) * GAP + 2 * BORDER
 PANEL_H = ROWS * TILE + (ROWS - 1) * GAP + 2 * BORDER
@@ -95,7 +96,6 @@ def row_pitch(pins):
 def build_tile(board, label, lib, fpname, cx, cy, index):
     fp = pcbnew.FOOTPRINT(board)
     fp.SetFPID(pcbnew.LIB_ID("Manhattan", f"MTile_{label}"))
-    fp.SetPosition(gt.v(cx, cy))
     fp.SetReference(f"M{index:02d}")
     fp.SetValue(label)
     fp.Reference().SetVisible(False)
@@ -134,7 +134,7 @@ def build_tile(board, label, lib, fpname, cx, cy, index):
         if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
             continue                       # no holes anywhere in this design
         rx, ry = gt.rotate(x, y, rot)
-        npad.SetPosition(gt.v(cx + rx, cy + ry))
+        npad.SetPosition(gt.v(rx, ry))
         if rot:
             npad.SetOrientationDegrees(p.GetOrientationDegrees() + rot)
         fp.Add(npad)
@@ -143,15 +143,16 @@ def build_tile(board, label, lib, fpname, cx, cy, index):
     for p in fp.Pads():
         q = p.GetPosition()
         part_xy.setdefault(p.GetNumber(), []).append(
-            (pcbnew.ToMM(q.x) - cx, pcbnew.ToMM(q.y) - cy))
+            (pcbnew.ToMM(q.x), pcbnew.ToMM(q.y)))
 
     # --- the wire pads, outboard, one per pin ------------------------------
     palms = []
     for side, pins in rows.items():
         pins = sorted(pins, key=lambda r: r[1])
         pitch = row_pitch(pins)
-        palm_w = max(0.4, min(PALM_W, pitch - 0.25)) if pitch else PALM_W
-        for i, (num, px, ry) in enumerate(pins):
+        palm_w = max(0.4, min(PALM_W, pitch - 0.3)) if pitch else PALM_W
+        for i, (num, _padx, ry) in enumerate(pins):
+            px = -pitch * (len(pins) - 1) / 2 + pitch * i
             palm = pcbnew.PAD(fp)
             palm.SetNumber(str(num))
             palm.SetShape(pcbnew.PAD_SHAPE_ROUNDRECT)
@@ -162,19 +163,18 @@ def build_tile(board, label, lib, fpname, cx, cy, index):
             # two staggered lanes: the neighbour of a wire pad is a lane away,
             # which is what lets a 0.65 mm fan reach 1.6 mm pads without the
             # trace grazing the pad next door
-            py = side * (TILE / 2 - SILK_INSET - 0.35 - PALM_H / 2)
-            palm.SetPosition(gt.v(cx + px, cy + py))
+            py = side * (TILE / 2 - CUT_MARGIN - PALM_H / 2)
+            palm.SetPosition(gt.v(px, py))
             fp.Add(palm)
             palms.append((num, px, py, list(part_xy[str(num)])))
 
     # --- the shell ---------------------------------------------------------
     h = TILE / 2 - SILK_INSET
-    for (x1, y1, x2, y2) in ((-h, -h, h, -h), (h, -h, h, h), (h, h, -h, h), (-h, h, -h, -h)):
-        gt.add_line(fp, cx, cy, x1, y1, x2, y2, pcbnew.F_SilkS)
-    gt.add_text(fp, cx, cy, label, -h + 0.9, 0, 0.8, angle=90)
-    gt.add_line(fp, cx, cy, -h + 0.4, -h + 0.4, -h + 1.2, -h + 0.4, pcbnew.F_SilkS, 0.3)
-    gt.add_line(fp, cx, cy, -h + 0.4, -h + 0.4, -h + 0.4, -h + 1.2, pcbnew.F_SilkS, 0.3)
+    gt.add_text(fp, 0, 0, label, -h, 0, 0.8, angle=90)
+    gt.add_line(fp, 0, 0, -h + 0.4, -h + 0.4, -h + 1.2, -h + 0.4, pcbnew.F_SilkS, 0.3)
+    gt.add_line(fp, 0, 0, -h + 0.4, -h + 0.4, -h + 0.4, -h + 1.2, pcbnew.F_SilkS, 0.3)
 
+    fp.SetPosition(gt.v(cx, cy))
     board.Add(fp)
 
     # --- nets, and the trace from each part pad to its wire pad ------------
