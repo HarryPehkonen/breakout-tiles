@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Manhattan tiles: no holes, no header, knife-cut from a 0.4 mm sheet.
+"""Manhattan tiles: separate wire pads outside the footprint, no holes, 0.4 mm.
 
-For glue-down, wire-point-to-point work on copper clad. Each SMD pad keeps its
-own land pattern and grows an outward extension: that extension is the pad you
-solder a 30 AWG wire to, and it is why there are no holes in the design at all.
+For glue-down point-to-point work on copper clad. The part keeps its own land
+pattern exactly as the library draws it, and every pin gets a second, larger pad
+outboard of it -- that outer pad is where the wire goes. A short trace joins the
+two. Nothing is grown, nothing is shared: you can see the wire pad and the part's
+pad as two separate things, which is the point.
 
-No holes means no drilling, no plating, and nothing to catch a knife -- so the
-sheet is asked for at 0.4 mm, which scores in a few passes and snaps flat. The
-tiles are 12 mm square, not 19.05: nothing has to reach 0.1 in any more.
-
-Same rule as the breadboard panel: the cuts are a silkscreen line, not a V-cut,
-so the panel stays one design at the fab and is separated by hand afterwards.
+No plated holes anywhere, so a knife can separate the sheet at 0.4 mm without
+catching an edge. The tiles sit 0.2 mm apart with one silkscreen line down the
+middle of that gap: score on the line, snap, and the ragged break lands in
+material that belongs to neither tile.
 """
 import copy
 import math
@@ -26,20 +26,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 BUILD = os.path.join(ROOT, "build")
 
-TILE = 14.0          # 14 mm square: a 7.62 mm package span plus a wire palm either side
-GAP = 0.6            # the score line runs down the middle; the break lands here
+TILE = 14.0          # 14 mm: a 7.62 mm package span plus a wire-pad row each side
+GAP = 0.2            # the knife scores down the middle of this
 BORDER = 3.0
 COLS, ROWS = 9, 10
-PITCH = 1.6          # pad pitch across a row: 0.4 mm between pads at 1.2 wide
-PAD_W, PAD_H = 1.2, 1.0
-EXTEND = 1.6         # how far the pad grows outward for the wire
-TRACK_W = 0.25
-SILK_INSET = 0.6
+F_PAD = pcbnew.LSET()
+for _l in (pcbnew.F_Cu, pcbnew.F_Paste, pcbnew.F_Mask):
+    F_PAD.AddLayer(_l)
+
+PALM_W, PALM_H = 0.8, 1.6      # a tall narrow palm: wire lands on it, pitch stays tight
+PALM_REACH = 0.9               # gap between the part's pad and its wire pad
+TRACK_W = 0.15
+ESCAPE = 0.9                   # straight out of the pad row before fanning
+SILK_INSET = 0.5
 
 PANEL_W = COLS * TILE + (COLS - 1) * GAP + 2 * BORDER
 PANEL_H = ROWS * TILE + (ROWS - 1) * GAP + 2 * BORDER
 
-# type, library, footprint, tiles
 TYPES = [
     ("SOT-23-5", gt.SOT, "SOT-23-5", 12),
     ("SOT-23-3", gt.SOT, "SOT-23", 8),
@@ -59,8 +62,7 @@ TYPES = [
 
 
 def pad_rows(src_pads, rot):
-    """Pads in rows after rotation, or None. Same rule as the breadboard tile:
-    a tab's lead decides the row, never the tab itself."""
+    """Pads in rows after rotation, or None. A tab's lead decides the row."""
     per = {}
     for p, x, y, s in src_pads:
         num = p.GetNumber()
@@ -77,9 +79,17 @@ def pad_rows(src_pads, rot):
     if len(rows[-1]) > 7 or len(rows[1]) > 7:
         return None
     for side, pins in rows.items():
-        if pins and abs(max(abs(r[2]) for r in pins)) > TILE / 2 - 1.0:
+        if pins and max(abs(r[2]) for r in pins) > TILE / 2 - 3.0:
             return None
     return rows
+
+
+def row_pitch(pins):
+    """The pitch the part's own pads sit at in this row."""
+    if len(pins) < 2:
+        return 0.0
+    xs = sorted(r[1] for r in pins)
+    return min(b - a for a, b in zip(xs, xs[1:]))
 
 
 def build_tile(board, label, lib, fpname, cx, cy, index):
@@ -111,68 +121,82 @@ def build_tile(board, label, lib, fpname, cx, cy, index):
         raise SystemExit(f"{label}: no rotation fits a {TILE} mm tile")
     rot, rows = chosen
 
-    # how wide a palm each pin can have: the row's own pitch decides, or a
-    # 0.65 mm package would get pads wider than its pitch and short them all
-    palm = {}
-    for side, pins in rows.items():
-        if len(pins) > 1:
-            xs = sorted(r[1] for r in pins)
-            gap = min(b - a for a, b in zip(xs, xs[1:]))
-            w = min(PAD_W, max(0.35, gap - 0.25))
-        else:
-            w = PAD_W
-        for num, _x, _y in pins:
-            palm[num] = w
-
-    # --- pads, each grown outward into its own wire landing ---------------
+    # --- the part's own pads, exactly as the library draws them -----------
     for p, x, y, s in src_pads:
         npad = pcbnew.PAD(fp)
         npad.SetNumber(p.GetNumber())
-        npad.SetShape(pcbnew.PAD_SHAPE_ROUNDRECT)
-        npad.SetAttribute(pcbnew.PAD_ATTRIB_SMD)   # default is PTH: no drill, no barrel
+        npad.SetShape(p.GetShape())
+        npad.SetSize(p.GetSize())
+        npad.SetAttribute(p.GetAttribute())
         npad.SetLayerSet(p.GetLayerSet())
+        if p.GetShape() == pcbnew.PAD_SHAPE_ROUNDRECT:
+            npad.SetRoundRectRadiusRatio(p.GetRoundRectRadiusRatio())
         if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
-            continue
+            continue                       # no holes anywhere in this design
         rx, ry = gt.rotate(x, y, rot)
-        w, h = pcbnew.ToMM(s.x), pcbnew.ToMM(s.y)
-        if rot in (90, 270):
-            w, h = h, w
-        side = -1 if ry < 0 else 1
-        big = max(w, h) > 2.0            # a tab is already a landing pad
-        # the extension has to stop inside the silk frame, so a wide package
-        # (SOIC-14 sits at 3.81 mm) gets a shorter one than a SOT-23-5
-        room = (TILE / 2 - SILK_INSET - 0.3) - (abs(ry) + h / 2)
-        ext = 0.0 if big else max(0.5, min(EXTEND, room))
-        width_pad = palm.get(p.GetNumber(), PAD_W)
-        size = (max(w, width_pad), h + ext)
-        cy_pad = ry + side * ext / 2
-        npad.SetSize(gt.v(size[0], size[1]))
-        npad.SetRoundRectRadiusRatio(0.25)
-        npad.SetPosition(gt.v(cx + rx, cy + cy_pad))
+        npad.SetPosition(gt.v(cx + rx, cy + ry))
+        if rot:
+            npad.SetOrientationDegrees(p.GetOrientationDegrees() + rot)
         fp.Add(npad)
+
+    part_xy = {}
+    for p in fp.Pads():
+        q = p.GetPosition()
+        part_xy.setdefault(p.GetNumber(), []).append(
+            (pcbnew.ToMM(q.x) - cx, pcbnew.ToMM(q.y) - cy))
+
+    # --- the wire pads, outboard, one per pin ------------------------------
+    palms = []
+    for side, pins in rows.items():
+        pins = sorted(pins, key=lambda r: r[1])
+        pitch = row_pitch(pins)
+        palm_w = max(0.4, min(PALM_W, pitch - 0.25)) if pitch else PALM_W
+        for i, (num, px, ry) in enumerate(pins):
+            palm = pcbnew.PAD(fp)
+            palm.SetNumber(str(num))
+            palm.SetShape(pcbnew.PAD_SHAPE_ROUNDRECT)
+            palm.SetSize(gt.v(palm_w, PALM_H))
+            palm.SetRoundRectRadiusRatio(0.25)
+            palm.SetAttribute(pcbnew.PAD_ATTRIB_SMD)
+            palm.SetLayerSet(F_PAD)
+            # two staggered lanes: the neighbour of a wire pad is a lane away,
+            # which is what lets a 0.65 mm fan reach 1.6 mm pads without the
+            # trace grazing the pad next door
+            py = side * (TILE / 2 - SILK_INSET - 0.35 - PALM_H / 2)
+            palm.SetPosition(gt.v(cx + px, cy + py))
+            fp.Add(palm)
+            palms.append((num, px, py, list(part_xy[str(num)])))
 
     # --- the shell ---------------------------------------------------------
     h = TILE / 2 - SILK_INSET
     for (x1, y1, x2, y2) in ((-h, -h, h, -h), (h, -h, h, h), (h, h, -h, h), (-h, h, -h, -h)):
         gt.add_line(fp, cx, cy, x1, y1, x2, y2, pcbnew.F_SilkS)
     gt.add_text(fp, cx, cy, label, -h + 0.9, 0, 0.8, angle=90)
-
-    # pin numbers do not fit at 12 mm with 0.65 mm pitch; the pads are in order
-    # and pin 1 is marked, which is what the wiring actually needs
     gt.add_line(fp, cx, cy, -h + 0.4, -h + 0.4, -h + 1.2, -h + 0.4, pcbnew.F_SilkS, 0.3)
     gt.add_line(fp, cx, cy, -h + 0.4, -h + 0.4, -h + 0.4, -h + 1.2, pcbnew.F_SilkS, 0.3)
 
     board.Add(fp)
 
-    # --- nets: each pad is its own net; the extension IS the pad ----------
+    # --- nets, and the trace from each part pad to its wire pad ------------
     by_num = {}
     for p in fp.Pads():
         by_num.setdefault(p.GetNumber(), []).append(p)
+    nets = {}
     for num, group in by_num.items():
         net = pcbnew.NETINFO_ITEM(board, f"M{index:02d}.{num}")
         board.Add(net)
+        nets[num] = net
         for p in group:
             p.SetNet(net)
+
+    for num, px, py, part_pads in palms:
+        net = nets[num]
+        for (rx, ry) in part_pads:
+            side = -1 if ry < 0 else 1
+            # straight out of the pad row first: at 0.65 pitch a trace that
+            # angles immediately corners its neighbour's escape
+            gt._track(board, net, cx + rx, cy + ry, cx + rx, cy + ry + side * ESCAPE)
+            gt._track(board, net, cx + rx, cy + ry + side * ESCAPE, cx + px, cy + py)
     return fp
 
 
@@ -207,11 +231,9 @@ def main():
         s.SetWidth(gt.mm(0.1))
         board.Add(s)
 
-    # score lines: silk, down the middle of each gap, so a knife follows them
-    top = BORDER
-    bot = BORDER + ROWS * TILE + (ROWS - 1) * GAP
-    left = BORDER
-    right = BORDER + COLS * TILE + (COLS - 1) * GAP
+    # one line per gap, dead centre: the knife goes there
+    top, bot = BORDER, BORDER + ROWS * TILE + (ROWS - 1) * GAP
+    left, right = BORDER, BORDER + COLS * TILE + (COLS - 1) * GAP
     for k in range(1, COLS):
         x = BORDER + k * TILE + (k - 0.5) * GAP
         s = pcbnew.PCB_SHAPE(board)
@@ -243,7 +265,7 @@ def main():
 
     board.Save(out)
     print(f"{out}: {len(order)} tiles ({COLS}x{ROWS}, {PANEL_W:.1f} x {PANEL_H:.1f} mm), "
-          f"tile {TILE} mm, no holes")
+          f"tile {TILE} mm, gap {GAP} mm, no holes")
 
 
 if __name__ == "__main__":

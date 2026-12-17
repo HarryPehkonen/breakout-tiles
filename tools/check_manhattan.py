@@ -38,16 +38,17 @@ def main(path):
             fails.append(f"{ref}: has a through-hole; Manhattan tiles must have none")
         c = fp.GetPosition()
         cx, cy = mm(c.x), mm(c.y)
+        # every pin needs a pad of its own AND a wire pad outboard of it
+        groups = {}
         for p in fp.Pads():
             q = p.GetPosition()
-            y = mm(q.y) - cy
-            s = p.GetSize()
-            if max(mm(s.x), mm(s.y)) > 2.0:
-                continue                      # a tab, already a landing pad
-            # the pad must reach outward, past the part, to be solderable
-            if abs(y) + mm(s.y) / 2 < 3.0:
-                fails.append(f"{ref}: pad {p.GetNumber()} does not reach outward "
-                             f"({abs(y) + mm(s.y) / 2:.2f} mm)")
+            groups.setdefault(p.GetNumber(), []).append(
+                (mm(q.y) - cy, max(mm(p.GetSize().x), mm(p.GetSize().y))))
+        for num, pads in groups.items():
+            if len(pads) == 1 and pads[0][1] > 2.0:
+                continue                      # a tab: it is its own landing pad
+            if not any(abs(y) >= gm.TILE / 2 - 2.5 for y, _s in pads):
+                fails.append(f"{ref}: pin {num} has no wire pad outside the footprint")
 
     # the score line has to sit in its gap, and the gap has to be wider than a
     # knife's wander

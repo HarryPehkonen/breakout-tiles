@@ -115,32 +115,30 @@ inside the block. Set the fence once to a 21.55 mm step and repeat.
 
 ## The Manhattan tiles (manhattan.kicad_pcb)
 
-A second design for glue-down, wire-point-to-point work on copper clad. Same
-generator, different rules:
+A second design for glue-down, wire-point-to-point work on copper clad.
 
 - **No holes at all.** No drilling, no plating, nothing to catch a knife -- which
   is what lets the sheet be ordered at **0.4 mm**.
-- **Each pad grows outward into a wire palm.** The part's land stays exactly where
-  the datasheet puts it; the pad is extended away from the body so a 30 AWG wire
-  or a probe has somewhere to land. How far it grows is decided by the row's own
-  pitch: a 0.65 mm package gets a narrower palm than a 1.27 mm one, or the pads
-  would be wider than their pitch and short.
-- **14 mm square tiles, 0.6 mm gaps.** 14 mm because a SOIC-14 spans 7.62 mm and
-  still needs a palm and a label either side. 90 tiles, 9 x 10, on 136.8 x 151.4.
-- **The label stands on end** in the left margin, because the top margin is where
-  the wire palms reach.
-- No pin numbers: at 0.65 mm pitch there is nowhere to put them. Pads are in
-  order and pin 1 is marked at the corner.
+- **The part keeps its own land, and every pin gets a second pad outside it.**
+  The wire pad sits outboard of the footprint, joined by a short straight trace,
+  so the two are visibly different things: the part's land stays exactly as the
+  datasheet draws it, and the wire lands on a pad you can see.
+- **The wire pad is 0.8 x 1.6 mm, narrowed to fit the row.** At 0.65 mm pitch that
+  means 0.4 mm wide with 0.25 mm between neighbours. A wider palm at that pitch
+  would short, and widening the pitch instead forces a fan whose traces graze the
+  pad next door -- both were tried and both failed DRC.
+- **Tiles 14 mm square, gap 0.2 mm, one silkscreen line down the middle.** A
+  SOIC-14 spans 7.62 mm and still needs a wire pad and a label either side.
+  90 tiles, 9 x 10, on 133.6 x 147.8 mm.
+- The label stands on end in the left margin; no pin numbers, because at 0.65 mm
+  pitch there is nowhere to put them.
 
     /usr/bin/python3 tools/gen_manhattan.py
     /usr/bin/python3 tools/check_manhattan.py manhattan.kicad_pcb
     ./tools/gerbers-manhattan.sh
 
-The checker refuses a through-hole, a pad that does not reach outward, a gap that
-is not 0.6 mm, and a pad-less tile -- the last because a generator that never
-added its pads still passes DRC and looks fine until the plot is empty.
+The checker refuses a through-hole, a pin with no wire pad outside the footprint,
+a gap that is not 0.2 mm, and a tile with no pads at all.
 
-**Cutting 0.4 mm:** a knife scores it in a few passes and it snaps flat. Shears
-also cut it, but they shear and bend the sheet on the way through, and a 14 mm
-tile doesn't recover from that. The score line runs down the middle of the gap,
-so the ragged break lands in bare laminate.
+**Cutting 0.4 mm:** score on the printed line, both faces, and snap. Shears cut it
+too, but they shear and bend, and a 14 mm tile doesn't recover from that.
